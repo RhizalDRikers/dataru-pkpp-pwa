@@ -11,7 +11,6 @@
   <meta name="apple-mobile-web-app-title" content="DATARU PKPP">
   <meta name="application-name" content="DATARU PKPP">
   <meta name="format-detection" content="telephone=no">
-
   <title>DATARU PKPP</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png">
@@ -51,6 +50,39 @@
       <p id="errorMessage">Periksa koneksi internet, lalu coba muat ulang DATARU PKPP.</p>
       <button id="reloadButton" class="retry-button" type="button">Muat ulang aplikasi</button>
     </section>
+
+    <!-- Panduan instalasi tampil hanya saat pengguna memilih Android/iPhone dari modal GAS. -->
+    <section id="installGuide" class="install-guide" hidden aria-live="polite">
+      <div class="install-sheet" role="dialog" aria-modal="true" aria-labelledby="installGuideTitle">
+        <div class="install-brand">
+          <img src="./assets/icons/icon-192.png" alt="Logo DATARU PKPP">
+          <div>
+            <div class="install-kicker">Politeknik KP Pangandaran</div>
+            <h2 id="installGuideTitle">Install DATARU PKPP</h2>
+            <p>Database Taruna Terpadu</p>
+          </div>
+        </div>
+
+        <section id="androidInstallContent" class="install-content" hidden>
+          <div class="install-platform"><span class="platform-icon android-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M9 6h6M10 18h4"/><circle cx="9" cy="9.5" r=".7" fill="currentColor" stroke="none"/><circle cx="15" cy="9.5" r=".7" fill="currentColor" stroke="none"/></svg></span><div><strong>Android – Google Chrome</strong><small>Pasang aplikasi di layar utama HP</small></div></div>
+          <p id="androidInstallStatus" class="install-status">Menyiapkan opsi pemasangan...</p>
+          <button id="androidInstallButton" class="install-primary" type="button" disabled><i class="fas fa-download" aria-hidden="true"></i> Pasang DATARU PKPP</button>
+          <p id="androidInstallFallback" class="install-fallback" hidden>Dialog instalasi belum tersedia pada browser ini. Pastikan halaman dibuka melalui Chrome Android dan aplikasi belum terpasang.</p>
+          <button id="androidContinueButton" class="install-secondary" type="button">Lanjutkan tanpa memasang</button>
+        </section>
+
+        <section id="iosInstallContent" class="install-content" hidden>
+          <div class="install-platform"><span class="platform-icon ios-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M9 6h6M10 18h4"/><circle cx="12" cy="9.5" r="1.7"/></svg></span><div><strong>iPhone – Safari</strong><small>Tambahkan DATARU ke Layar Utama</small></div></div>
+          <ol class="ios-install-steps">
+            <li><span>1</span><div>Ketuk tombol <b>Bagikan</b> di Safari.</div></li>
+            <li><span>2</span><div>Pilih <b>Tambahkan ke Layar Utama</b>.</div></li>
+            <li><span>3</span><div>Aktifkan <b>Open as Web App</b> jika tersedia, lalu ketuk <b>Tambah</b>.</div></li>
+          </ol>
+          <p id="iosSafariNotice" class="install-fallback" hidden>Untuk memasang aplikasi di iPhone, buka alamat PWA ini menggunakan Safari.</p>
+          <button id="iosContinueButton" class="install-secondary" type="button">Saya mengerti, buka DATARU</button>
+        </section>
+      </div>
+    </section>
   </main>
 
   <script>
@@ -66,10 +98,15 @@
       const stateTitle = document.getElementById('stateTitle');
       const stateMessage = document.getElementById('stateMessage');
       const errorMessage = document.getElementById('errorMessage');
+      const installGuide = document.getElementById('installGuide');
+      const androidContent = document.getElementById('androidInstallContent');
+      const iosContent = document.getElementById('iosInstallContent');
+      const androidInstallButton = document.getElementById('androidInstallButton');
+      const androidInstallStatus = document.getElementById('androidInstallStatus');
+      const androidInstallFallback = document.getElementById('androidInstallFallback');
+      const iosSafariNotice = document.getElementById('iosSafariNotice');
 
-      // Menerima dua format URL GAS: generik dan Google Workspace /a/macros/domain/.
       const validGasUrl = /^https:\/\/script\.google\.com\/(?:macros\/s\/[A-Za-z0-9_-]+|a\/macros\/[A-Za-z0-9.-]+\/s\/[A-Za-z0-9_-]+)\/exec(?:\?.*)?$/i;
-
       if (!validGasUrl.test(gasUrl)) {
         loadingPanel.hidden = true;
         errorPanel.hidden = false;
@@ -77,9 +114,106 @@
         return;
       }
 
+      const params = new URLSearchParams(window.location.search);
+      const installIntent = params.get('install');
+      const userAgent = navigator.userAgent || '';
+      const isIOS = /iPhone|iPad|iPod/i.test(userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isSafariIOS = isIOS && /Safari/i.test(userAgent) && !/(CriOS|FxiOS|EdgiOS|OPiOS)/i.test(userAgent);
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+
+      let deferredInstallPrompt = null;
+      let installIntentTimer = 0;
       let loadTimer = 0;
       let hasStarted = false;
       let lastLoadStartedAt = 0;
+
+      function clearInstallQuery() {
+        try {
+          const cleanUrl = new URL(window.location.href);
+          cleanUrl.searchParams.delete('install');
+          window.history.replaceState({}, document.title, cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+        } catch (_) {}
+      }
+
+      function closeInstallGuide() {
+        installGuide.hidden = true;
+        window.clearTimeout(installIntentTimer);
+        clearInstallQuery();
+      }
+
+      function showInstallGuide() {
+        if (isStandalone) return;
+        if (installIntent === 'android') {
+          androidContent.hidden = false;
+          iosContent.hidden = true;
+          installGuide.hidden = false;
+          if (deferredInstallPrompt) {
+            androidInstallButton.disabled = false;
+            androidInstallStatus.textContent = 'Siap dipasang. Tekan tombol di bawah untuk menampilkan konfirmasi Chrome.';
+          } else {
+            androidInstallButton.disabled = true;
+            androidInstallStatus.textContent = 'Menyiapkan opsi pemasangan dari browser...';
+            installIntentTimer = window.setTimeout(() => {
+              if (!deferredInstallPrompt) {
+                androidInstallStatus.textContent = 'Browser belum menyediakan dialog instalasi langsung.';
+                androidInstallFallback.hidden = false;
+              }
+            }, 9000);
+          }
+          return;
+        }
+
+        if (installIntent === 'ios') {
+          androidContent.hidden = true;
+          iosContent.hidden = false;
+          iosSafariNotice.hidden = isSafariIOS;
+          installGuide.hidden = false;
+        }
+      }
+
+      window.addEventListener('beforeinstallprompt', event => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        if (installIntent === 'android' && !isStandalone) {
+          window.clearTimeout(installIntentTimer);
+          androidInstallButton.disabled = false;
+          androidInstallStatus.textContent = 'Siap dipasang. Tekan tombol di bawah untuk menampilkan konfirmasi Chrome.';
+          androidInstallFallback.hidden = true;
+        }
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        androidInstallStatus.textContent = 'DATARU PKPP berhasil dipasang.';
+        window.setTimeout(closeInstallGuide, 900);
+      });
+
+      androidInstallButton.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        const promptEvent = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        androidInstallButton.disabled = true;
+        androidInstallStatus.textContent = 'Menampilkan konfirmasi pemasangan...';
+        try {
+          await promptEvent.prompt();
+          const choice = await promptEvent.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            androidInstallStatus.textContent = 'Permintaan pemasangan diterima.';
+            window.setTimeout(closeInstallGuide, 900);
+          } else {
+            androidInstallStatus.textContent = 'Pemasangan belum dilanjutkan. Anda tetap dapat menggunakan DATARU melalui halaman ini.';
+            androidInstallFallback.hidden = false;
+          }
+        } catch (error) {
+          androidInstallStatus.textContent = 'Dialog instalasi tidak dapat dibuka pada sesi ini.';
+          androidInstallFallback.hidden = false;
+          console.warn('PWA install prompt:', error);
+        }
+      });
+
+      document.getElementById('androidContinueButton').addEventListener('click', closeInstallGuide);
+      document.getElementById('iosContinueButton').addEventListener('click', closeInstallGuide);
 
       function clearPanels() {
         loadingPanel.hidden = true;
@@ -96,24 +230,18 @@
 
       function loadApplication() {
         window.clearTimeout(loadTimer);
-
         if (!navigator.onLine) {
           showOffline();
           return;
         }
-
         offlinePanel.hidden = true;
         errorPanel.hidden = true;
         loadingPanel.hidden = false;
         stateTitle.textContent = 'Membuka DATARU PKPP';
         stateMessage.textContent = 'Menghubungkan ke aplikasi utama...';
         lastLoadStartedAt = Date.now();
-
-        // Navigasi iframe ke URL Workspace yang sudah diverifikasi pengguna.
-        // Tidak membaca window/location di dalam iframe karena berasal dari origin berbeda.
         frame.src = gasUrl;
         hasStarted = true;
-
         loadTimer = window.setTimeout(() => {
           if (Date.now() - lastLoadStartedAt >= 35000 && !loadingPanel.hidden) {
             loadingPanel.hidden = true;
@@ -127,25 +255,28 @@
         window.clearTimeout(loadTimer);
         clearPanels();
       });
-
       document.getElementById('retryButton').addEventListener('click', loadApplication);
       document.getElementById('reloadButton').addEventListener('click', () => {
         hasStarted = false;
         loadApplication();
       });
-
       window.addEventListener('online', loadApplication);
       window.addEventListener('offline', showOffline);
 
-      if (!navigator.onLine) showOffline();
-      else loadApplication();
+      // Tampilkan layar instalasi hanya saat pengguna memilih platform dari modal GAS.
+      if (!isStandalone && (installIntent === 'android' || installIntent === 'ios')) {
+        window.setTimeout(showInstallGuide, 450);
+      }
 
-      // Cache hanya untuk shell dan aset di domain GitHub Pages, bukan iframe GAS.
+      // Daftarkan service worker pada origin GitHub Pages. GAS iframe tidak dicache.
       if ('serviceWorker' in navigator && location.protocol === 'https:') {
         navigator.serviceWorker.register('./sw.js', { scope: './' })
           .then(registration => registration.update().catch(() => {}))
           .catch(error => console.warn('Service Worker DATARU:', error));
       }
+
+      if (!navigator.onLine) showOffline();
+      else loadApplication();
     })();
   </script>
 </body>

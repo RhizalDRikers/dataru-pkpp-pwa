@@ -1,10 +1,10 @@
-/* DATARU PKPP PWA v1.0.3
+/* DATARU PKPP PWA v1.0.4
  * Cache hanya untuk launcher dan aset pada origin GitHub Pages.
  * Halaman GAS, akun Google, file Drive, dan transaksi tidak pernah dicache.
  */
 'use strict';
 
-const CACHE_VERSION = 'dataru-pkpp-shell-v1.0.3';
+const CACHE_VERSION = 'dataru-pkpp-shell-v1.0.4';
 const APP_BASE = new URL('./', self.registration.scope);
 const PRECACHE_FILES = [
   './',

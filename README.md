@@ -39,4 +39,15 @@ Service worker hanya menyimpan shell PWA serta aset dengan origin GitHub Pages. 
 
 ## Versi
 
-Launcher `1.0.3`, cache service worker `dataru-pkpp-shell-v1.0.3`. Ikon PWA 192×192, 512×512, dan Apple Touch Icon 180×180 telah diperbarui menggunakan logo berlatar putih tanpa bingkai luar.
+Launcher `1.0.4`, cache service worker `dataru-pkpp-shell-v1.0.4`. Ikon PWA 192×192, 512×512, dan Apple Touch Icon 180×180 telah diperbarui menggunakan logo berlatar putih tanpa bingkai luar.
+
+
+## Alur instalasi Android dan iPhone (v1.0.4)
+
+- Modal `Install Aplikasi` di Web App GAS menyediakan dua pilihan: Android dan iPhone.
+- Tombol Android membuka launcher dengan parameter `?install=android`. Jika browser mengirim `beforeinstallprompt`, pengguna menekan tombol **Pasang DATARU PKPP** untuk membuka dialog instalasi native Chrome/Chromium.
+- Tombol iPhone membuka launcher dengan parameter `?install=ios`. Di Safari, halaman menampilkan petunjuk **Bagikan → Tambahkan ke Layar Utama → Tambah** (aktifkan **Open as Web App** jika opsinya muncul).
+- Jika prompt instalasi Android tidak tersedia, launcher menampilkan penjelasan fallback; aplikasi tetap dapat dipakai melalui halaman yang sama.
+- Setelah instalasi, `start_url` manifest membuka launcher tanpa parameter instalasi sehingga panduan tidak muncul berulang.
+
+Service worker hanya menyimpan shell dan aset GitHub Pages. Konten iframe GAS serta seluruh transaksi Google Sheets/Drive tetap online dan tidak dicache.
