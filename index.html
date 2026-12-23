@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c6b8d">
+  <meta name="description" content="DATARU PKPP - Database Taruna Terpadu Politeknik Kelautan dan Perikanan Pangandaran.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DATARU PKPP">
+  <meta name="application-name" content="DATARU PKPP">
+  <meta name="format-detection" content="telephone=no">
+
+  <title>DATARU PKPP</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./assets/styles/pwa.css">
+  <script src="./config.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-toolbar" aria-label="Bilah aplikasi DATARU PKPP">
+      <a class="brand" href="./index.html" aria-label="Beranda DATARU PKPP">
+        <img src="./assets/icons/icon-192.png" alt="" class="brand-icon">
+        <span class="brand-copy">
+          <strong>DATARU PKPP</strong>
+          <small>Database Taruna Terpadu</small>
+        </span>
+      </a>
+
+      <div class="toolbar-actions">
+        <span id="connectionStatus" class="connection-status" role="status" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="connectionText">Memeriksa koneksi</span>
+        </span>
+        <button id="installButton" class="toolbar-button install-button" type="button" aria-label="Pasang DATARU PKPP" title="Pasang aplikasi">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 16v4h14v-4" /></svg>
+          <span>Pasang</span>
+        </button>
+        <a id="openDirectLink" class="toolbar-button direct-button" href="#" target="_blank" rel="noopener noreferrer" aria-label="Buka DATARU PKPP langsung di browser" title="Buka versi browser">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6-9 9M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6" /></svg>
+          <span>Browser</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <section id="loadingPanel" class="loading-panel" aria-live="polite">
+        <div class="loader-mark"><img src="./assets/images/logo-pkpp.png" alt="Logo DATARU PKPP"></div>
+        <div class="loading-spinner" aria-hidden="true"></div>
+        <h1>Menyiapkan DATARU PKPP</h1>
+        <p id="loadingMessage">Menghubungkan ke aplikasi utama...</p>
+        <a class="text-link" id="loadingDirectLink" href="#" target="_blank" rel="noopener noreferrer">Buka aplikasi langsung di browser</a>
+      </section>
+
+      <iframe
+        id="dataruFrame"
+        class="dataru-frame"
+        title="Aplikasi DATARU PKPP"
+        allow="fullscreen; clipboard-read; clipboard-write"
+        allowfullscreen
+        loading="eager"
+        referrerpolicy="strict-origin-when-cross-origin">
+      </iframe>
+
+      <section id="offlineGate" class="offline-gate" hidden role="alert">
+        <div class="offline-card">
+          <div class="offline-symbol" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M2 8.8a15.5 15.5 0 0 1 20 0M5 12a10.8 10.8 0 0 1 14 0m-10.8 3.2a5.6 5.6 0 0 1 7.6 0M12 19h.01M3 3l18 18" /></svg>
+          </div>
+          <h1>Koneksi internet terputus</h1>
+          <p>Launcher DATARU PKPP tersedia, tetapi aplikasi utama, login, data, dan transaksi memerlukan koneksi internet.</p>
+          <button id="retryButton" class="primary-button" type="button">Coba hubungkan kembali</button>
+          <a id="offlineDirectLink" class="text-link" href="#" target="_blank" rel="noopener noreferrer">Buka URL GAS langsung</a>
+        </div>
+      </section>
+
+      <section id="loadWarning" class="load-warning" hidden role="status">
+        <span>Aplikasi belum merespons. Periksa koneksi atau buka versi browser.</span>
+        <a id="warningDirectLink" href="#" target="_blank" rel="noopener noreferrer">Buka versi browser</a>
+        <button id="reloadFrameButton" type="button">Muat ulang</button>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const config = window.DATARU_PWA_CONFIG || {};
+      const gasUrl = String(config.gasDeploymentUrl || '').trim();
+      const frame = document.getElementById('dataruFrame');
+      const loadingPanel = document.getElementById('loadingPanel');
+      const loadingMessage = document.getElementById('loadingMessage');
+      const offlineGate = document.getElementById('offlineGate');
+      const loadWarning = document.getElementById('loadWarning');
+      const connectionStatus = document.getElementById('connectionStatus');
+      const connectionText = document.getElementById('connectionText');
+      const installButton = document.getElementById('installButton');
+
+      const directLinks = [
+        document.getElementById('openDirectLink'),
+        document.getElementById('loadingDirectLink'),
+        document.getElementById('offlineDirectLink'),
+        document.getElementById('warningDirectLink')
+      ];
+
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec(?:\?.*)?$/.test(gasUrl)) {
+        loadingMessage.textContent = 'URL deployment GAS belum valid. Periksa config.js.';
+        installButton.disabled = true;
+        return;
+      }
+
+      directLinks.forEach(link => { if (link) link.href = gasUrl; });
+
+      let wasOffline = !navigator.onLine;
+      let deferredInstallPrompt = null;
+      let loadTimeout = null;
+
+      function setConnectionState() {
+        const online = navigator.onLine;
+        connectionStatus.classList.toggle('is-online', online);
+        connectionStatus.classList.toggle('is-offline', !online);
+        connectionText.textContent = online ? 'Online' : 'Offline';
+
+        if (!online) {
+          wasOffline = true;
+          offlineGate.hidden = false;
+          loadWarning.hidden = true;
+          frame.setAttribute('aria-hidden', 'true');
+          return;
+        }
+
+        offlineGate.hidden = true;
+        frame.removeAttribute('aria-hidden');
+
+        if (wasOffline) {
+          wasOffline = false;
+          loadFrame();
+        }
+      }
+
+      function loadFrame() {
+        if (!navigator.onLine) {
+          setConnectionState();
+          return;
+        }
+        loadWarning.hidden = true;
+        loadingPanel.hidden = false;
+        loadingMessage.textContent = 'Menghubungkan ke aplikasi utama...';
+        frame.src = gasUrl;
+
+        window.clearTimeout(loadTimeout);
+        loadTimeout = window.setTimeout(() => {
+          loadingMessage.textContent = 'Aplikasi masih dimuat. Anda dapat mencoba membuka URL GAS secara langsung.';
+          loadWarning.hidden = false;
+        }, 25000);
+      }
+
+      frame.addEventListener('load', () => {
+        // Abaikan event load awal about:blank sebelum URL GAS dipasang.
+        if (!frame.getAttribute('src')) return;
+        window.clearTimeout(loadTimeout);
+        loadingPanel.hidden = true;
+        loadWarning.hidden = true;
+      });
+
+      document.getElementById('retryButton').addEventListener('click', () => {
+        if (!navigator.onLine) {
+          loadingMessage.textContent = 'Perangkat masih terdeteksi offline.';
+          return;
+        }
+        offlineGate.hidden = true;
+        loadFrame();
+      });
+
+      document.getElementById('reloadFrameButton').addEventListener('click', loadFrame);
+      window.addEventListener('online', setConnectionState);
+      window.addEventListener('offline', setConnectionState);
+
+      const isIOSDevice = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+      if (isIOSDevice) {
+        installButton.classList.add('is-installable');
+        installButton.querySelector('span').textContent = 'Pasang';
+      }
+
+      window.addEventListener('beforeinstallprompt', event => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        installButton.classList.add('is-installable');
+      });
+
+      installButton.addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          installButton.classList.remove('is-installable');
+          return;
+        }
+
+        const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+        const message = isIOS
+          ? 'Untuk memasang DATARU PKPP di iPhone/iPad:\n1. Buka halaman ini di Safari.\n2. Tekan tombol Bagikan.\n3. Pilih Tambahkan ke Layar Utama.\n4. Tekan Tambahkan.'
+          : 'Gunakan menu browser, lalu pilih Install app atau Tambahkan ke layar utama. Pastikan halaman dibuka melalui HTTPS.';
+        window.alert(message);
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        installButton.classList.remove('is-installable');
+        installButton.querySelector('span').textContent = 'Terpasang';
+      });
+
+      setConnectionState();
+      if (navigator.onLine) loadFrame();
+
+      if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { scope: './' })
+            .then(registration => registration.update().catch(() => {}))
+            .catch(error => console.warn('Service Worker DATARU:', error));
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

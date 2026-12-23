@@ -1,0 +1,29 @@
+{
+  "id": "./",
+  "name": "DATARU PKPP - Database Taruna Terpadu",
+  "short_name": "DATARU PKPP",
+  "description": "Database Taruna Terpadu Politeknik Kelautan dan Perikanan Pangandaran.",
+  "lang": "id-ID",
+  "start_url": "./index.html?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#071a35",
+  "theme_color": "#0c6b8d",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
