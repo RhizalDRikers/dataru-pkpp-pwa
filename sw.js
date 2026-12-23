@@ -1,7 +1,10 @@
-/* DATARU PKPP PWA - cache hanya untuk shell/aset pada origin GitHub Pages. */
+/* DATARU PKPP PWA v1.0.3
+ * Cache hanya untuk launcher dan aset pada origin GitHub Pages.
+ * Halaman GAS, akun Google, file Drive, dan transaksi tidak pernah dicache.
+ */
 'use strict';
 
-const CACHE_VERSION = 'dataru-pkpp-shell-v1.0.0';
+const CACHE_VERSION = 'dataru-pkpp-shell-v1.0.3';
 const APP_BASE = new URL('./', self.registration.scope);
 const PRECACHE_FILES = [
   './',
@@ -52,11 +55,11 @@ self.addEventListener('fetch', event => {
         }
         return response;
       } catch (error) {
-        const cachedPage = await caches.match(new URL('offline.html', APP_BASE).toString());
-        return cachedPage || new Response('DATARU PKPP memerlukan koneksi internet.', {
-          status: 503,
-          headers: { 'Content-Type': 'text/plain; charset=utf-8' }
-        });
+        const offlineUrl = new URL('offline.html', APP_BASE).toString();
+        return (await caches.match(offlineUrl)) || new Response(
+          'DATARU PKPP memerlukan koneksi internet.',
+          { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }
+        );
       }
     })());
     return;

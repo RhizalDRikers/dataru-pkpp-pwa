@@ -3,34 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0c6b8d">
+  <meta name="theme-color" content="#ffffff">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Offline | DATARU PKPP</title>
   <link rel="icon" type="image/png" href="./assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="./assets/styles/pwa.css">
 </head>
-<body class="offline-page">
-  <main class="offline-page-card">
-    <img class="offline-page-logo" src="./assets/images/logo-pkpp.png" alt="Logo DATARU PKPP">
-    <div class="offline-symbol" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><path d="M2 8.8a15.5 15.5 0 0 1 20 0M5 12a10.8 10.8 0 0 1 14 0m-10.8 3.2a5.6 5.6 0 0 1 7.6 0M12 19h.01M3 3l18 18" /></svg>
-    </div>
-    <h1>Anda sedang offline</h1>
-    <p>Halaman PWA DATARU PKPP berhasil dibuka dari cache. Namun, login, data taruna, dokumen, dan seluruh transaksi membutuhkan koneksi internet.</p>
-    <button class="primary-button" id="retryButton" type="button">Coba lagi</button>
-    <p class="offline-small" id="networkMessage">Menunggu koneksi internet...</p>
+<body>
+  <main class="app-shell">
+    <section class="state-panel message-panel" role="alert">
+      <img class="loading-logo" src="./assets/icons/icon-192.png" alt="Logo DATARU PKPP">
+      <div class="state-icon" aria-hidden="true">⌁</div>
+      <h1>Anda sedang offline</h1>
+      <p>Launcher DATARU PKPP tersedia, tetapi aplikasi utama, login, data taruna, dokumen, dan transaksi memerlukan koneksi internet.</p>
+      <button class="retry-button" id="retryButton" type="button">Coba lagi</button>
+    </section>
   </main>
   <script>
-    const message = document.getElementById('networkMessage');
     document.getElementById('retryButton').addEventListener('click', () => {
       if (navigator.onLine) location.replace('./index.html');
-      else message.textContent = 'Perangkat masih belum terhubung ke internet.';
+      else window.alert('Perangkat masih belum terhubung ke internet.');
     });
-    window.addEventListener('online', () => {
-      message.textContent = 'Koneksi kembali tersedia. Membuka DATARU PKPP...';
-      location.replace('./index.html');
-    });
+    window.addEventListener('online', () => location.replace('./index.html'));
   </script>
 </body>
 </html>

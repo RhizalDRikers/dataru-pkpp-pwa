@@ -1,61 +1,42 @@
-# DATARU PKPP PWA Launcher
+# DATARU PKPP PWA
 
-Paket PWA hybrid untuk menampilkan Web App Google Apps Script DATARU PKPP melalui iframe. Google Apps Script tetap menjadi aplikasi utama dan backend; GitHub Pages hanya menyediakan launcher, manifest, ikon, serta cache shell statis.
+PWA launcher full-screen untuk aplikasi DATARU PKPP. GitHub Pages hanya menyediakan shell PWA, manifest, ikon, dan service worker. Aplikasi utama serta backend tetap berada di Google Apps Script.
 
-## Isi paket
+## Struktur
 
-- `index.html` — launcher dan iframe ke Web App GAS.
-- `manifest.webmanifest` — identitas dan konfigurasi instalasi PWA.
-- `sw.js` — service worker untuk cache shell/aset GitHub Pages.
-- `offline.html` — halaman fallback ketika launcher dibuka tanpa internet.
-- `config.js` — URL deployment GAS.
-- `assets/icons/` — ikon Android/PWA 192 px, 512 px, dan Apple Touch Icon 180 px.
-- `assets/images/logo-pkpp.png` — logo sumber dengan transparansi.
-- `assets/styles/pwa.css` — gaya launcher responsif.
+- `index.html` — iframe full-viewport ke Google Apps Script; tidak memiliki header, tombol install, atau tombol Browser.
+- `manifest.webmanifest` — meminta display mode `fullscreen`, dengan fallback `standalone`.
+- `sw.js` — cache shell dan aset lokal GitHub Pages saja.
+- `offline.html` — tampilan offline untuk launcher.
+- `config.js` — URL deployment GAS Google Workspace PKPP.
+- `assets/icons/` — ikon 192×192, 512×512, dan Apple Touch Icon 180×180.
+- `assets/images/logo-pkpp.png` — logo PKPP.
+- `assets/styles/pwa.css` — layout full-viewport.
 
-## Deploy ke GitHub Pages
+## URL GAS aktif
 
-1. Buat repository GitHub bernama `dataru-pkpp-pwa`.
-2. Unggah seluruh isi folder ini ke root repository (jangan unggah folder luarnya sebagai satu subfolder).
-3. Buka **Settings → Pages**.
-4. Pada **Build and deployment**, pilih **Deploy from a branch**.
-5. Pilih branch `main` dan folder `/ (root)`, lalu simpan.
-6. Tunggu sampai GitHub Pages menampilkan URL publik repository.
-7. Buka URL tersebut melalui HTTPS di Android Chrome atau Safari iOS.
+`https://script.google.com/a/macros/pkpp.ac.id/s/AKfycbxhSQYQyooAu4L04za5qeM1cMsbGqjEUQHz01Qp39Of-VWO1_aw1ZGTV9iIQigFoZmPMg/exec`
 
-URL PWA umumnya berbentuk `https://USERNAME.github.io/dataru-pkpp-pwa/`. Ganti `USERNAME` dengan nama akun GitHub pemilik repository.
+URL Workspace `/a/macros/pkpp.ac.id/` digunakan karena pada pengujian perangkat pengguna, jalur tersebut dapat dibuka sedangkan URL generik `/macros/s/` gagal di HP.
 
-## URL deployment GAS
+## Upload / update GitHub
 
-URL GAS yang sudah dimasukkan ke `config.js`:
-
-`https://script.google.com/macros/s/AKfycbxhSQYQyooAu4L04za5qeM1cMsbGqjEUQHz01Qp39Of-VWO1_aw1ZGTV9iIQigFoZmPMg/exec`
-
-Untuk mengganti deployment di kemudian hari, ubah nilai `gasDeploymentUrl` pada `config.js`.
+Unggah seluruh isi folder ini ke root repository `RhizalDRikers/dataru-pkpp-pwa`, setujui penggantian file yang sudah ada, lalu Commit changes ke branch `main`. GitHub Pages tetap menggunakan `main` dan `/(root)`.
 
 ## Instalasi
 
-- **Android:** buka URL GitHub Pages di Chrome, kemudian pilih Install app / Tambahkan ke layar utama dari menu browser. Pada browser yang mendukung prompt instalasi, tombol Pasang juga akan muncul.
-- **iPhone/iPad:** buka URL GitHub Pages di Safari → Bagikan → Tambahkan ke Layar Utama → Tambahkan.
+- Android Chrome: buka URL GitHub Pages → menu tiga titik → `Install app` atau `Tambahkan ke layar utama` (nama menu dapat berbeda menurut versi Chrome).
+- iPhone/iPad: buka melalui Safari → Bagikan → Tambahkan ke Layar Utama.
+- Launcher tidak menampilkan tombol install atau tombol Browser. Instalasi sepenuhnya melalui menu browser.
 
-## Perilaku offline dan batasan penting
+## Full-screen
 
-- Service worker hanya mencache file launcher dan aset yang berada di origin GitHub Pages.
-- Konten iframe Google Apps Script tidak dicache dan tetap memerlukan internet.
-- Login, pembacaan/penulisan Google Sheets, upload/download Drive, pengajuan surat, dan transaksi lain tetap online-only.
-- Ketika koneksi terputus, launcher menampilkan pemberitahuan offline untuk mencegah pengguna mengira transaksi masih dapat dilakukan.
-- URL deployment GAS `/exec` tetap dapat dibuka langsung di browser sebagai jalur akses terpisah.
+Manifest meminta `fullscreen` melalui `display_override`, dengan fallback `standalone`. CSS juga membuat iframe memenuhi viewport. Display mode manifest berlaku ketika PWA diluncurkan sebagai aplikasi terpasang; jika URL dibuka pada tab browser biasa, browser tetap menampilkan bilah browser. Dukungan fullscreen dapat berbeda antar-browser dan platform. iOS umumnya menggunakan pengalaman standalone saat ditambahkan ke layar utama.
 
-## Setelah mengubah file PWA
+## Offline dan batasan keamanan
 
-Jika mengubah aset yang dicache, naikkan versi `CACHE_VERSION` pada `sw.js`, misalnya dari `dataru-pkpp-shell-v1.0.0` menjadi `dataru-pkpp-shell-v1.0.1`, lalu commit perubahan. Ini memicu cache baru dan pembersihan cache versi sebelumnya saat service worker aktif.
+Service worker hanya menyimpan shell PWA serta aset dengan origin GitHub Pages. Konten iframe GAS, login, Google Sheets, Google Drive, upload, download, dan transaksi tidak dicache dan tetap memerlukan internet. Tidak ada password, token, atau data taruna di repository.
 
-## Pemeriksaan sebelum digunakan
+## Versi
 
-- Pastikan URL GitHub Pages menggunakan HTTPS.
-- Uji login admin dan taruna dari PWA.
-- Uji apakah sesi tetap bertahan setelah PWA ditutup dan dibuka lagi. Browser dapat membatasi penyimpanan/cookie pihak ketiga pada iframe lintas situs.
-- Uji fitur upload dokumen, preview file, kalender, pengumuman, dan fungsi utama lain.
-- Jika sesi iframe tidak bertahan pada browser tertentu, gunakan tombol Browser untuk membuka URL GAS langsung. Jangan memindahkan token ke launcher atau repository.
-
-Paket ini tidak mengubah proyek Apps Script, Spreadsheet, Drive, atau deployment GAS yang sudah ada.
+Launcher `1.0.3`, cache service worker `dataru-pkpp-shell-v1.0.3`. Ikon PWA 192×192, 512×512, dan Apple Touch Icon 180×180 telah diperbarui menggunakan logo berlatar putih tanpa bingkai luar.
